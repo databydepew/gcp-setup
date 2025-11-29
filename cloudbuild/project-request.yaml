@@ -1,0 +1,79 @@
+# Cloud Build pipeline for project creation requests
+# Trigger: Manual or via API call
+
+steps:
+  # Step 1: Validate request
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'validate-request'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        echo "Validating project request..."
+        
+        # Required substitutions
+        if [[ -z "${_PROJECT_ID}" ]]; then
+          echo "ERROR: _PROJECT_ID is required"
+          exit 1
+        fi
+        
+        if [[ -z "${_PROJECT_NAME}" ]]; then
+          echo "ERROR: _PROJECT_NAME is required"
+          exit 1
+        fi
+        
+        echo "✅ Request validation passed"
+
+  # Step 2: Create project via gcloud
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'create-project'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        if gcloud projects describe ${_PROJECT_ID} &>/dev/null; then
+          echo "ERROR: Project ${_PROJECT_ID} already exists"
+          exit 1
+        fi
+        
+        gcloud projects create ${_PROJECT_ID} \
+          --organization=${_ORG_ID} \
+          --name="${_PROJECT_NAME}" \
+          --labels=environment=${_ENVIRONMENT},team=${_TEAM},managed-by=terraform
+        
+        # Link billing
+        gcloud billing projects link ${_PROJECT_ID} \
+          --billing-account=${_BILLING_ACCOUNT}
+        
+        echo "✅ Project created successfully"
+
+  # Step 3: Grant initial access
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'grant-access'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        echo "Granting access to project..."
+        
+        # Grant requestor editor access
+        gcloud projects add-iam-policy-binding ${_PROJECT_ID} \
+          --member="user:${_REQUESTOR}" \
+          --role="roles/editor"
+        
+        echo "✅ Access granted"
+
+# Substitutions (defaults)
+substitutions:
+  _PROJECT_ID: ''
+  _PROJECT_NAME: ''
+  _ENVIRONMENT: 'dev'
+  _TEAM: 'platform'
+  _REQUESTOR: ''
+  _ORG_ID: ''
+  _BILLING_ACCOUNT: ''
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: '600s'

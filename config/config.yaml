@@ -1,0 +1,78 @@
+# GCP Organization Cleanup Configuration
+
+organization:
+  id: "697330211580"  # Your organization ID - CHANGE THIS
+  billing_account: "01A08D-923DC8-9DDE25"  # Your billing account - CHANGE THIS
+  domain: "trunk.tools"  # Your organization domain - CHANGE THIS
+
+seed_project:
+  prefix: "seed"
+  location: "us-central1"
+
+terraform:
+  state_bucket_prefix: "tfstate"
+  version: "1.6"
+
+cleanup:
+  # Number of days to consider a project inactive
+  inactive_days: 90
+  
+  # Grace period before deletion (days)
+  grace_period: 14
+  
+  # Dry run mode (test without making changes)
+  dry_run: false
+
+# Projects to always keep (never delete)
+protected_projects:
+  - "prod-*"
+  - "seed-*"
+  - "*-production"
+
+# Folders structure
+folders:
+  - name: "Production"
+    description: "Production workloads"
+  - name: "Staging"
+    description: "Staging environment"
+  - name: "Development"
+    description: "Development environment"
+  - name: "Sandbox"
+    description: "Experimental projects"
+
+# Organization policies to enforce
+org_policies:
+  - constraint: "constraints/compute.requireOsLogin"
+    type: "boolean"
+    enforced: true
+    
+  - constraint: "constraints/iam.disableServiceAccountKeyCreation"
+    type: "boolean"
+    enforced: true
+
+# Notification settings
+notifications:
+  slack_webhook: ""  # Your Slack webhook URL (optional)
+  email_addresses:
+    - "gcp-admins@example.com"
+
+# Teams and their permissions
+teams:
+  - name: "Platform Team"
+    group_email: "gcp-admins@trunk.tools"
+    default_role: "roles/viewer"
+    
+
+
+# Compliance settings
+compliance:
+  require_labels:
+    - "environment"
+    - "team"
+    - "cost_center"
+  
+  audit_log_retention_days: 365
+  
+  require_budget_alerts: true
+  
+  default_budget_amount: 1000

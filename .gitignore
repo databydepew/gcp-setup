@@ -1,0 +1,30 @@
+# Backups directory
+backups/
+
+# Logs directory
+logs/
+
+# Terraform files
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Service account keys (NEVER commit these!)
+*-key.json
+*.json.bak
+
+# Backup files
+*.bak
+*.backup
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
